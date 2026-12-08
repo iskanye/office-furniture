@@ -5,6 +5,7 @@ import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -148,15 +149,55 @@ public final class Main {
     }
 
     public static void main(String[] args) {
-        if (args.length != 1) {
-            System.err.println("Использование: java -cp out ru.mirea.furniture.Main example.json");
+        if (args.length == 1) {
+            runJson(args[0]);
+        } else if ((args.length == 2 && "reserve".equals(args[0]))
+                || (args.length == 3 && "cancel".equals(args[0]))) {
+            System.exit(runDatabase(args));
+        } else {
+            System.err.println("Использование: reserve <заявка> | cancel <заявка> <причина>"
+                    + " | <файл JSON КТ3>");
             System.exit(2);
         }
+    }
+
+    private static int runDatabase(String[] args) {
+        OperationResult result;
+        int exitCode = 0;
+        try {
+            JdbcWarehouse db = new JdbcWarehouse(
+                    System.getenv("FURNITURE_DB_URL"),
+                    System.getenv("FURNITURE_DB_USER"),
+                    System.getenv("FURNITURE_DB_PASSWORD"));
+            String requestId = args[1];
+            if (requestId.isBlank()) {
+                throw new IllegalArgumentException("Укажите номер заявки");
+            }
+            if ("reserve".equals(args[0])) {
+                result = db.execute(requestId, ReserveOperation::new);
+            } else {
+                result = db.execute(requestId,
+                        warehouse -> new CancelOperation(warehouse, requestId, args[2]));
+            }
+        } catch (IllegalArgumentException error) {
+            result = new OperationResult.Rejected(error.getMessage());
+            exitCode = 2;
+        } catch (SQLException error) {
+            String sqlState = error.getSQLState();
+            result = new OperationResult.Rejected(sqlState == null
+                    ? "Ошибка базы данных" : "Ошибка базы данных (SQLSTATE " + sqlState + ")");
+            exitCode = 1;
+        }
+        System.out.println(Json.stringify(ResultJson.toJson(result)));
+        return exitCode;
+    }
+
+    private static void runJson(String filename) {
         Map<String, Object> result;
         try {
             Map<String, Object> data =
                     object(
-                            Json.parse(Files.readString(Path.of(args[0]), StandardCharsets.UTF_8)),
+                            Json.parse(Files.readString(Path.of(filename), StandardCharsets.UTF_8)),
                             "Входные данные");
             result = process(data);
         } catch (IOException error) {
