@@ -1,5 +1,6 @@
 package ru.mirea.furniture;
 
+import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -44,6 +45,16 @@ public final class StateTest {
                 new ReserveOperation(shortWarehouse).apply() instanceof OperationResult.Rejected,
                 "shortage rejected");
         check(shortWarehouse.reservations().size() == 1, "no partial reservation");
+
+        ((Map<String, Object>) ((List<?>) input.get("stocks")).get(1))
+                .put("quantity", BigDecimal.ONE);
+        Warehouse exactWarehouse = Main.load(input);
+        Operation exactReserve = new ReserveOperation(exactWarehouse);
+        check(exactReserve.apply() instanceof OperationResult.Reserved, "exact stock reserved");
+        check(exactReserve.apply().equals(
+                        new OperationResult.Rejected("Заявка уже зарезервирована")),
+                "repeat with zero availability is reported as an existing reservation");
+        check(exactWarehouse.reservations().size() == 3, "exact stock not reserved twice");
         try {
             w.reservations().clear();
             throw new AssertionError("mutable collection");

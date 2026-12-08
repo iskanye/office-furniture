@@ -75,6 +75,12 @@ public final class Warehouse {
         if (error != null) {
             throw new IllegalArgumentException(error);
         }
+        if (request.cancelled()) {
+            return new OperationResult.Rejected("Заказ отменён");
+        }
+        if (hasReservation()) {
+            return new OperationResult.Rejected("Заявка уже зарезервирована");
+        }
         List<RequestLine> lines = request.mergedLines();
         List<Shortage> shortages = checkAvailability(lines);
         if (!shortages.isEmpty()) {
@@ -86,12 +92,6 @@ public final class Warehouse {
         }
         if (!Objects.equals(request.agreedTotal(), total)) {
             return new OperationResult.Rejected("Согласованная цена изменилась", List.of(), total);
-        }
-        if (request.cancelled()) {
-            return new OperationResult.Rejected("Заказ отменён");
-        }
-        if (hasReservation()) {
-            return new OperationResult.Rejected("Заявка уже зарезервирована");
         }
         for (RequestLine line : lines) {
             reservations.add(
