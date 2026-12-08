@@ -1,0 +1,65 @@
+digraph PhysicalModel {
+    graph [bgcolor="white", pad=0.15, nodesep=0.45, ranksep=0.63, fontname="Arial"];
+    node [shape=plain, fontname="Arial", fontsize=13];
+    edge [fontname="Arial", fontsize=11, color="#475569", arrowsize=0.65];
+
+    customer [label=<
+        <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" COLOR="#64748b">
+            <TR><TD BGCOLOR="#e2e8f0"><B>customer</B></TD></TR>
+            <TR><TD ALIGN="LEFT">id · text · PK · nonblank</TD></TR>
+            <TR><TD ALIGN="LEFT">name · text · NN · nonblank</TD></TR>
+        </TABLE>
+    >];
+    product [label=<
+        <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" COLOR="#64748b">
+            <TR><TD BGCOLOR="#e2e8f0"><B>product</B></TD></TR>
+            <TR><TD ALIGN="LEFT">id · text · PK · nonblank</TD></TR>
+            <TR><TD ALIGN="LEFT">name · text · NN · nonblank</TD></TR>
+            <TR><TD ALIGN="LEFT">price · numeric(14,2) · NN · ≥ 0</TD></TR>
+        </TABLE>
+    >];
+    sales_request [label=<
+        <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" COLOR="#64748b">
+            <TR><TD BGCOLOR="#e2e8f0"><B>sales_request</B></TD></TR>
+            <TR><TD ALIGN="LEFT">id · text · PK · nonblank</TD></TR>
+            <TR><TD ALIGN="LEFT">customer_id · text · FK · NN</TD></TR>
+            <TR><TD ALIGN="LEFT">confirmed · boolean · NN · DEFAULT false</TD></TR>
+            <TR><TD ALIGN="LEFT">agreed_total · numeric(14,2) · ≥ 0</TD></TR>
+            <TR><TD ALIGN="LEFT">cancellation_reason · text · nonblank if set</TD></TR>
+            <TR><TD ALIGN="LEFT">CHECK: сумма при подтверждении</TD></TR>
+        </TABLE>
+    >];
+    stock [label=<
+        <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" COLOR="#64748b">
+            <TR><TD BGCOLOR="#e2e8f0"><B>stock</B></TD></TR>
+            <TR><TD ALIGN="LEFT">product_id · text · PK, FK</TD></TR>
+            <TR><TD ALIGN="LEFT">quantity · bigint · NN · ≥ 0</TD></TR>
+        </TABLE>
+    >];
+    request_line [label=<
+        <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" COLOR="#64748b">
+            <TR><TD BGCOLOR="#e2e8f0"><B>request_line</B></TD></TR>
+            <TR><TD ALIGN="LEFT">request_id · text · PK(1), FK</TD></TR>
+            <TR><TD ALIGN="LEFT">product_id · text · PK(2), FK</TD></TR>
+            <TR><TD ALIGN="LEFT">quantity · bigint · NN · &gt; 0</TD></TR>
+        </TABLE>
+    >];
+    reservation [label=<
+        <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" COLOR="#64748b">
+            <TR><TD BGCOLOR="#e2e8f0"><B>reservation</B></TD></TR>
+            <TR><TD ALIGN="LEFT">id · bigint · PK · identity</TD></TR>
+            <TR><TD ALIGN="LEFT">request_id · text · FK(1) · NN</TD></TR>
+            <TR><TD ALIGN="LEFT">product_id · text · FK(2) · NN</TD></TR>
+            <TR><TD ALIGN="LEFT">quantity · bigint · NN · &gt; 0</TD></TR>
+            <TR><TD ALIGN="LEFT">active · boolean · NN · DEFAULT true</TD></TR>
+            <TR><TD ALIGN="LEFT">UNIQUE (request_id, product_id) WHERE active</TD></TR>
+        </TABLE>
+    >];
+    { rank=same; customer; product; }
+    { rank=same; sales_request; stock; }
+    customer -> sales_request [label="1 : 0..N"];
+    product -> stock [label="1 : 0..1"];
+    sales_request -> request_line [label="1 : 0..N"];
+    product -> request_line [label="1 : 0..N"];
+    request_line -> reservation [label="1 : 0..N"];
+}
